@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Envase Automatizado de Iogurte com Arduino | TCC IFMG-SJE</title>
+    <meta name="description" content="Protótipo de envase automatizado de iogurte com Arduino UNO, célula de carga e bomba de diafragma, desenvolvido como TCC do Bacharelado em Sistemas de Informação do IFMG Campus São João Evangelista (2026).">
+    <meta name="author" content="Valdir de Souza Carvalho Neto">
+
+    <!-- Pré-visualização ao compartilhar o link (LinkedIn, WhatsApp etc.) -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="Envase Automatizado de Iogurte com Arduino">
+    <meta property="og:description" content="TCC do Bacharelado em Sistemas de Informação do IFMG Campus São João Evangelista (2026): vídeo, fotos e resultados do protótipo.">
+    <meta property="og:url" content="https://valdirneto34.github.io/envase-iogurte-arduino/">
+    <meta property="og:image" content="https://valdirneto34.github.io/envase-iogurte-arduino/imagens/miniatura-video.jpg">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="720">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥛</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --navy-1: #0d1424;
+            --navy-2: #182640;
+            --accent: #5ab4ff;
+            --accent-strong: #1f7fd1;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #1b2433;
+            --muted: #5b6678;
+            --border: #e1e6ee;
+            --good: #1e8449;
+            --bad: #b03a2e;
+            --shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 4px 16px rgba(16, 24, 40, .06);
+            --radius: 14px;
+            --font-title: 'Montserrat', system-ui, sans-serif;
+            --font-body: 'Inter', system-ui, sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0b111d;
+                --card: #131c2e;
+                --text: #e6ebf2;
+                --muted: #9aa6b8;
+                --border: #243149;
+                --good: #4cc27a;
+                --bad: #f08074;
+                --accent-strong: #5ab4ff;
+                --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 16px rgba(0, 0, 0, .25);
+            }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: var(--font-body);
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            font-size: 16px;
+        }
+
+        a { color: var(--accent-strong); }
+
+        img { max-width: 100%; display: block; }
+
+        .container { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+        /* ---------- Navegação ---------- */
+        nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(13, 20, 36, .92);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid rgba(255, 255, 255, .08);
+        }
+
+        nav .container {
+            display: flex;
+            gap: 22px;
+            overflow-x: auto;
+            padding-top: 12px;
+            padding-bottom: 12px;
+            scrollbar-width: none;
+        }
+
+        nav .container::-webkit-scrollbar { display: none; }
+
+        nav a {
+            color: #c8d2e0;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            white-space: nowrap;
+            transition: color .2s;
+        }
+
+        nav a:hover { color: var(--accent); }
+
+        /* ---------- Topo ---------- */
+        header {
+            background: linear-gradient(180deg, var(--navy-1), var(--navy-2));
+            color: #f5f7fa;
+            padding: 64px 0 72px;
+        }
+
+        header .container {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 56px;
+            align-items: center;
+        }
+
+        .eyebrow {
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-family: var(--font-title);
+            font-size: clamp(32px, 5vw, 50px);
+            line-height: 1.12;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .lead { color: #c8d2e0; font-size: 18px; max-width: 560px; margin-bottom: 18px; }
+
+        .meta { color: #9aa6b8; font-size: 14px; margin-bottom: 28px; }
+
+        .meta strong { color: #dfe6f0; font-weight: 600; }
+
+        .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 22px;
+            border-radius: 999px;
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: none;
+            transition: transform .2s, background .2s, border-color .2s;
+        }
+
+        .btn:hover { transform: translateY(-2px); }
+
+        .btn-primary { background: var(--accent); color: var(--navy-1); }
+
+        .btn-secondary { border: 1.5px solid rgba(255, 255, 255, .3); color: #f5f7fa; }
+
+        .btn-secondary:hover { border-color: var(--accent); }
+
+        .video-wrap {
+            width: 100%;
+            aspect-ratio: 9 / 16;
+            border-radius: 18px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, .45);
+        }
+
+        .video-wrap iframe { width: 100%; height: 100%; border: 0; }
+
+        .video-link { text-align: center; font-size: 13px; margin-top: 10px; }
+
+        .video-link a { color: #9aa6b8; }
+
+        /* ---------- Seções ---------- */
+        section { padding: 64px 0 8px; scroll-margin-top: 48px; }
+
+        h2 {
+            font-family: var(--font-title);
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        h3 { font-family: var(--font-title); font-size: 19px; font-weight: 700; margin: 28px 0 12px; }
+
+        .section-intro { color: var(--muted); margin-bottom: 28px; max-width: 760px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+        }
+
+        .notice {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--radius);
+            padding: 18px 22px;
+            margin-top: 40px;
+            box-shadow: var(--shadow);
+        }
+
+        /* Destaques */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .stat { text-align: left; }
+
+        .stat .value {
+            font-family: var(--font-title);
+            font-size: 30px;
+            font-weight: 800;
+            color: var(--accent-strong);
+            line-height: 1.2;
+        }
+
+        .stat .label { color: var(--muted); font-size: 14px; margin-top: 6px; }
+
+        /* Funcionalidades */
+        .features {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .feature h4 { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+
+        .feature p { color: var(--muted); font-size: 15px; }
+
+        /* Tabelas */
+        .table-wrap { overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; font-size: 15px; }
+
+        th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+
+        th { font-weight: 600; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+
+        tr:last-child td { border-bottom: 0; }
+
+        td.num, th.num { text-align: right; }
+
+        td.num { white-space: nowrap; }
+
+        .up { color: var(--good); font-weight: 600; }
+
+        .down { color: var(--bad); font-weight: 600; }
+
+        .note { color: var(--muted); font-size: 14px; margin-top: 12px; }
+
+        ul.clean { padding-left: 20px; }
+
+        ul.clean li { margin-bottom: 6px; }
+
+        code {
+            font-family: ui-monospace, 'Courier New', monospace;
+            font-size: .92em;
+            background: rgba(90, 180, 255, .12);
+            padding: 1px 6px;
+            border-radius: 5px;
+        }
+
+        /* Fotos */
+        .toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            user-select: none;
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .toggle input { display: none; }
+
+        .toggle .track {
+            width: 46px;
+            height: 26px;
+            border-radius: 999px;
+            background: var(--border);
+            position: relative;
+            transition: background .2s;
+        }
+
+        .toggle .track::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+            transition: transform .2s;
+        }
+
+        .toggle input:checked + .track { background: var(--accent-strong); }
+
+        .toggle input:checked + .track::after { transform: translateX(20px); }
+
+        .photos {
+            display: grid;
+            grid-template-columns: 3fr 4fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        figure.card { padding: 14px; }
+
+        figure .frame {
+            border-radius: 10px;
+            overflow: hidden;
+            background: var(--bg);
+        }
+
+        figure .frame img { width: 100%; height: 100%; object-fit: contain; }
+
+        .frame.portrait { aspect-ratio: 3 / 4; }
+
+        .frame.landscape { aspect-ratio: 4 / 3; }
+
+        figcaption { font-size: 14px; color: var(--muted); padding: 12px 4px 2px; }
+
+        figcaption strong { color: var(--text); font-weight: 600; }
+
+        .legend { margin-top: 8px; padding-left: 20px; display: none; }
+
+        .numbered .legend { display: block; }
+
+        /* Diagramas */
+        .diagrams {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .diagrams .wide { grid-column: 1 / -1; }
+
+        .diagrams .frame { background: #fff; }
+
+        .diagrams a { display: block; }
+
+        /* TCC */
+        .citation {
+            font-size: 15px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 18px;
+            margin: 12px 0;
+        }
+
+        .copy-btn {
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 1.5px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            transition: border-color .2s;
+        }
+
+        .copy-btn:hover { border-color: var(--accent); }
+
+        .tcc-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 16px; }
+
+        .tcc-actions .btn-primary { color: var(--navy-1); }
+
+        /* Rodapé */
+        footer {
+            margin-top: 72px;
+            background: var(--navy-1);
+            color: #c8d2e0;
+            padding: 40px 0;
+            font-size: 15px;
+        }
+
+        footer .container { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; }
+
+        footer strong { color: #f5f7fa; }
+
+        footer a { color: var(--accent); text-decoration: none; }
+
+        footer a:hover { text-decoration: underline; }
+
+        .links { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; }
+
+        .small { font-size: 13px; color: #9aa6b8; margin-top: 6px; }
+
+        /* ---------- Responsivo ---------- */
+        @media (max-width: 860px) {
+            header .container { grid-template-columns: 1fr; }
+            header .video-col { max-width: 340px; width: 100%; margin: 0 auto; }
+            .stats { grid-template-columns: repeat(2, 1fr); }
+            .features, .photos, .diagrams { grid-template-columns: 1fr; }
+            .card { padding: 18px; }
+            th, td { padding: 10px 8px; }
+        }
+    </style>
+</head>
+<body>
+    <nav aria-label="Seções da página">
+        <div class="container">
+            <a href="#video">Vídeo</a>
+            <a href="#funcionalidades">Funcionalidades</a>
+            <a href="#hardware">Hardware</a>
+            <a href="#resultados">Resultados</a>
+            <a href="#fotos">Fotos</a>
+            <a href="#diagramas">Diagramas</a>
+            <a href="#tcc">TCC</a>
+            <a href="#autor">Autor</a>
+        </div>
+    </nav>
+
+    <header id="video">
+        <div class="container">
+            <div>
+                <p class="eyebrow">TCC · Sistemas de Informação · IFMG-SJE · 2026</p>
+                <h1>Envase automatizado de iogurte com Arduino</h1>
+                <p class="lead">Protótipo de baixo custo que identifica o recipiente pela tara, aciona uma bomba de diafragma e interrompe o enchimento ao atingir o peso-alvo, para reduzir o sobrepeso (<em>giveaway</em>) no envase de iogurte da Agroindústria do IFMG Campus São João Evangelista.</p>
+                <p class="meta">
+                    <strong>Autor:</strong> Valdir de Souza Carvalho Neto<br>
+                    <strong>Orientador:</strong> Prof. Me. Fernando Henriques Mafra<br>
+                    <strong>Coorientador:</strong> Prof. Dr. David Lerma Ledezma
+                </p>
+                <div class="buttons">
+                    <a class="btn btn-primary" href="documentos/TCC_Valdir_de_Souza_Carvalho_Neto.pdf" target="_blank" rel="noopener">📄 TCC completo (PDF)</a>
+                    <a class="btn btn-secondary" href="https://github.com/valdirneto34/envase-iogurte-arduino" target="_blank" rel="noopener">Repositório no GitHub</a>
+                </div>
+            </div>
+            <div class="video-col">
+                <div class="video-wrap">
+                    <iframe
+                        src="https://www.youtube-nocookie.com/embed/gS6dD07IaII"
+                        title="Protótipo de envase automatizado de iogurte com Arduino: ciclo de teste (pote de 200 g)"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen
+                        loading="lazy"></iframe>
+                </div>
+                <p class="video-link">Ciclo de teste com o pote de 200 g · <a href="https://youtube.com/shorts/gS6dD07IaII" target="_blank" rel="noopener">abrir no YouTube</a></p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="notice">
+            <strong>Repositório de apresentação.</strong> Esta página reúne vídeo, fotos, diagramas, resultados e o TCC completo. O código-fonte (<em>firmware</em>) não está disponível, em vista de um futuro pedido de patente. Todos os direitos reservados.
+        </div>
+
+        <section id="destaques" aria-label="Destaques">
+            <div class="stats">
+                <div class="card stat">
+                    <div class="value">≈ 90%</div>
+                    <div class="label">menos sobrepeso médio no pote de 200 g (16,8 g → 1,62 g)</div>
+                </div>
+                <div class="card stat">
+                    <div class="value">≈ 95%</div>
+                    <div class="label">menos sobrepeso médio no pote de 500 g (35,0 g → 1,62 g)</div>
+                </div>
+                <div class="card stat">
+                    <div class="value">150</div>
+                    <div class="label">ciclos de teste (50 por tamanho de recipiente)</div>
+                </div>
+                <div class="card stat">
+                    <div class="value">R$ 189,81</div>
+                    <div class="label">custo dos componentes eletrônicos e da bomba</div>
+                </div>
+            </div>
+        </section>
+
+        <section id="funcionalidades">
+            <h2>Funcionalidades</h2>
+            <p class="section-intro">O operador coloca o pote; o protótipo reconhece o tamanho, enche e para sozinho.</p>
+            <div class="features">
+                <div class="card feature">
+                    <h4>⚖️ Identificação automática do recipiente</h4>
+                    <p>A célula de carga lê a tara do pote vazio, e o sistema define o peso-alvo do tamanho correspondente (200 g, 500 g ou 1000 g), sem ajustes do operador.</p>
+                </div>
+                <div class="card feature">
+                    <h4>💧 Enchimento até o peso-alvo</h4>
+                    <p>Um módulo relé liga a bomba de diafragma, e o programa desliga o relé quando a leitura atinge o alvo.</p>
+                </div>
+                <div class="card feature">
+                    <h4>🛑 Parada de emergência (NR-12)</h4>
+                    <p>Uma botoeira ligada a uma interrupção externa desliga a bomba a qualquer momento; o sistema só volta a operar depois do botão de <em>reset</em>.</p>
+                </div>
+                <div class="card feature">
+                    <h4>🔁 Recuperação de estado</h4>
+                    <p>Quando um envase é interrompido, o sistema grava um registro na EEPROM; com o recipiente na balança, ele retoma o envase ou cancela o registro.</p>
+                </div>
+                <div class="card feature">
+                    <h4>⏱️ Proteções durante o enchimento</h4>
+                    <p>Estabilização da leitura antes de começar, limite de tempo de envase e detecção de pote removido.</p>
+                </div>
+                <div class="card feature">
+                    <h4>💡 Interface com o operador</h4>
+                    <p><em>Display</em> LCD 16x2 com peso, alvo e mensagens de estado, e LEDs vermelho, amarelo e verde.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="hardware">
+            <h2>Hardware e tecnologias</h2>
+            <p class="section-intro">Firmware em C++ desenvolvido na Arduino IDE (não disponibilizado). A análise de decisão usou o método TOPSIS, calculado em planilha eletrônica.</p>
+            <div class="card table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Componente</th><th>Especificação</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Microcontrolador</td><td>Arduino UNO; lógica de 5 V; alimentação de 9 V / 1 A (nominal)</td></tr>
+                        <tr><td>Célula de carga</td><td>Capacidade de 5 kg; sensibilidade de 1,0 mV/V ± 0,15 mV/V</td></tr>
+                        <tr><td>Módulo HX711</td><td>Conversor analógico-digital de 24 bits; ganho de 128</td></tr>
+                        <tr><td><em>Display</em></td><td>LCD 16x2 com interface I2C (endereço 0x27)</td></tr>
+                        <tr><td>Módulo relé</td><td>2 canais com optoacoplador (1 canal utilizado); 5 V; aciona em <code>LOW</code></td></tr>
+                        <tr><td>Bomba de diafragma</td><td>12 V CC; corrente nominal de 2,5 A; 110 PSI; vazão nominal de 240 L/h</td></tr>
+                        <tr><td>Proteções</td><td>Diodo <em>flyback</em> 6A10 em paralelo com a bomba; filtro RC (10 kΩ e 100 nF) nas botoeiras</td></tr>
+                        <tr><td>Sinalização</td><td>LEDs vermelho, amarelo e verde, com resistores de 1 kΩ</td></tr>
+                        <tr><td>Alimentação</td><td>Três fontes independentes (12 V da bomba, 9 V do Arduino UNO e 5 V da bobina do relé), sem GND comum</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">Custo dos componentes: R$ 189,81. O valor não inclui estrutura de suporte, fonte de alimentação, mangueiras, fios, conectores nem mão de obra.</p>
+        </section>
+
+        <section id="resultados">
+            <h2>Resultados</h2>
+            <p class="section-intro">O autor testou o protótipo em 50 ciclos por tamanho de recipiente e comparou os resultados com os dados do envase manual da Agroindústria do IFMG-SJE.</p>
+
+            <h3>Sobrepeso (<em>giveaway</em>) médio</h3>
+            <div class="card table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Recipiente</th><th>Envase manual (N = 10)</th><th>Protótipo (N = 50)</th><th class="num">Redução média</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>200 g</td><td>16,8 g (de 10 a 22 g)</td><td>1,62 g (de 0 a 4 g)</td><td class="num up">≈ 90%</td></tr>
+                        <tr><td>500 g</td><td>35,0 g (de 28 a 42 g)</td><td>1,62 g (de 0 a 4 g)</td><td class="num up">≈ 95%</td></tr>
+                        <tr><td>1000 g</td><td>sem dado manual</td><td>1,34 g (de 0 a 3 g)</td><td class="num">—</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>Tempo de ciclo e produtividade estimada</h3>
+            <div class="card table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Recipiente</th><th class="num">Ciclo manual</th><th class="num">Ciclo do protótipo</th><th class="num">Manual (unid./h)</th><th class="num">Protótipo (unid./h)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>200 g</td><td class="num">10,36 s</td><td class="num">9 s</td><td class="num">347</td><td class="num up">400</td></tr>
+                        <tr><td>500 g</td><td class="num">11,81 s</td><td class="num">15,7 s</td><td class="num">305</td><td class="num down">229</td></tr>
+                        <tr><td>1000 g</td><td class="num">14,23 s</td><td class="num">27,2 s</td><td class="num">253</td><td class="num down">132</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">A produtividade aumentou apenas com o recipiente de 200 g. Nos de 500 g e 1000 g, a vazão da bomba limitou o desempenho. O tempo de ciclo do protótipo soma o tempo de envase e um tempo de troca de 4 s, adotado como referência.</p>
+
+            <h3>Análise de decisão (TOPSIS)</h3>
+            <div class="card table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Posição</th><th>Recipiente</th><th class="num">Coeficiente de proximidade (Ci)</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>1º</td><td>200 g</td><td class="num">1,000</td></tr>
+                        <tr><td>2º</td><td>500 g</td><td class="num">0,529</td></tr>
+                        <tr><td>3º</td><td>1000 g</td><td class="num">0,000</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">Critérios: tempo de envase, tempo de ciclo, produção horária e eficiência em relação ao envase manual. O ranqueamento compara os tamanhos de recipiente entre si, e não o envase manual com o automatizado. Na análise de sensibilidade, a ordem se manteve em todas as variações de pesos testadas.</p>
+
+            <h3>Limitações</h3>
+            <div class="card">
+                <ul class="clean">
+                    <li>Os cenários manual e automatizado usaram balanças, recipientes e condições diferentes; por isso, a comparação é descritiva.</li>
+                    <li>A própria célula de carga do protótipo mediu o excedente, sem balança independente: os valores mostram a repetibilidade do equipamento, e não a exatidão absoluta da pesagem.</li>
+                    <li>O estudo não avaliou a oxigenação do produto, a qualidade microbiológica nem o retorno econômico.</li>
+                </ul>
+            </div>
+        </section>
+
+        <section id="fotos">
+            <h2>Fotos do protótipo</h2>
+            <p class="section-intro">Ative a numeração para ver a identificação dos componentes. Clique em uma foto para abri-la em tamanho original.</p>
+
+            <label class="toggle">
+                <input type="checkbox" id="numeracao">
+                <span class="track"></span>
+                <span>Mostrar numeração dos componentes</span>
+            </label>
+
+            <div class="photos" id="galeria">
+                <figure class="card">
+                    <a class="photo-link" href="imagens/prototipo-frontal.jpg" target="_blank" rel="noopener">
+                        <div class="frame portrait">
+                            <img src="imagens/prototipo-frontal.jpg"
+                                 data-plain="imagens/prototipo-frontal.jpg"
+                                 data-numbered="imagens/prototipo-frontal-numerado.jpg"
+                                 alt="Face frontal do protótipo em funcionamento, com o display mostrando AGUARDANDO POTE TESTE">
+                        </div>
+                    </a>
+                    <figcaption>
+                        <strong>Face frontal do protótipo em funcionamento</strong>
+                        <ol class="legend">
+                            <li><em>Display</em> LCD.</li>
+                            <li>LEDs de estado, com o vermelho aceso.</li>
+                            <li>Suporte dos recipientes, sob o qual fica a célula de carga.</li>
+                            <li>Componentes eletrônicos, fora da estrutura.</li>
+                        </ol>
+                    </figcaption>
+                </figure>
+                <figure class="card">
+                    <a class="photo-link" href="imagens/prototipo-traseira.jpg" target="_blank" rel="noopener">
+                        <div class="frame landscape">
+                            <img src="imagens/prototipo-traseira.jpg"
+                                 data-plain="imagens/prototipo-traseira.jpg"
+                                 data-numbered="imagens/prototipo-traseira-numerado.jpg"
+                                 alt="Vista traseira do protótipo, com o Arduino UNO, o módulo relé, o HX711, a protoboard e a bomba">
+                        </div>
+                    </a>
+                    <figcaption>
+                        <strong>Vista traseira do protótipo</strong>
+                        <ol class="legend">
+                            <li>Arduino UNO.</li>
+                            <li>Módulo relé de 2 canais.</li>
+                            <li>Módulo HX711.</li>
+                            <li><em>Protoboard</em> com as botoeiras.</li>
+                            <li>Bomba de diafragma.</li>
+                        </ol>
+                    </figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="diagramas">
+            <h2>Diagrama de ligação e fluxogramas</h2>
+            <p class="section-intro">Figuras dos Apêndices B e C do TCC. Clique para abrir em tamanho original.</p>
+            <div class="diagrams">
+                <figure class="card wide">
+                    <a href="imagens/diagrama-de-ligacao.svg" target="_blank" rel="noopener">
+                        <div class="frame"><img src="imagens/diagrama-de-ligacao.svg" alt="Diagrama de ligação do protótipo" loading="lazy"></div>
+                    </a>
+                    <figcaption><strong>Diagrama de ligação do protótipo</strong></figcaption>
+                </figure>
+                <figure class="card">
+                    <a href="imagens/fluxograma-laco-principal.svg" target="_blank" rel="noopener">
+                        <div class="frame"><img src="imagens/fluxograma-laco-principal.svg" alt="Fluxograma do firmware: laço principal" loading="lazy"></div>
+                    </a>
+                    <figcaption><strong>Fluxograma do firmware:</strong> laço principal</figcaption>
+                </figure>
+                <figure class="card">
+                    <a href="imagens/fluxograma-encher-e-interrupcoes.svg" target="_blank" rel="noopener">
+                        <div class="frame"><img src="imagens/fluxograma-encher-e-interrupcoes.svg" alt="Fluxograma do firmware: rotina ENCHER e interrupções" loading="lazy"></div>
+                    </a>
+                    <figcaption><strong>Fluxograma do firmware:</strong> rotina ENCHER e interrupções</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="tcc">
+            <h2>Trabalho completo</h2>
+            <div class="card">
+                <p><strong>Automação do processo de envase de iogurte para a mitigação de perdas produtivas utilizando um protótipo robótico baseado na plataforma Arduino e análise de decisões: estudo de caso no IFMG-SJE</strong></p>
+                <p class="note">98 folhas, com folha de aprovação assinada e ficha catalográfica.</p>
+
+                <h3>Como citar (ABNT)</h3>
+                <p class="citation" id="citacao">CARVALHO NETO, Valdir de Souza. <strong>Automação do processo de envase de iogurte para a mitigação de perdas produtivas utilizando um protótipo robótico baseado na plataforma Arduino e análise de decisões</strong>: estudo de caso no IFMG-SJE. 2026. 98 f. Trabalho de Conclusão de Curso (Bacharelado em Sistemas de Informação) – Instituto Federal de Educação, Ciência e Tecnologia de Minas Gerais, Campus São João Evangelista, São João Evangelista, 2026.</p>
+
+                <div class="tcc-actions">
+                    <a class="btn btn-primary" href="documentos/TCC_Valdir_de_Souza_Carvalho_Neto.pdf" target="_blank" rel="noopener">📄 Abrir o TCC (PDF)</a>
+                    <button class="copy-btn" id="copiar" type="button">Copiar referência</button>
+                </div>
+            </div>
+
+            <h3>Direitos autorais</h3>
+            <div class="card">
+                <p>© 2026 Valdir de Souza Carvalho Neto. <strong>Todos os direitos reservados.</strong> Os textos, as fotos, os diagramas, os fluxogramas, o vídeo e o TCC não podem ser copiados, modificados ou redistribuídos sem autorização do autor. Citações com indicação da fonte são bem-vindas. O código-fonte do <em>firmware</em> não está disponível.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer id="autor">
+        <div class="container">
+            <div>
+                <strong>Valdir de Souza Carvalho Neto</strong>
+                <p class="small">Bacharelado em Sistemas de Informação · IFMG Campus São João Evangelista</p>
+            </div>
+            <div class="links">
+                <a href="https://www.linkedin.com/in/valdir--neto/" target="_blank" rel="noopener">LinkedIn</a>
+                <a href="http://lattes.cnpq.br/9424007116441405" target="_blank" rel="noopener">Currículo Lattes</a>
+                <a href="https://github.com/valdirneto34" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://valdirneto34.github.io/Projeto-Social/" target="_blank" rel="noopener">Todos os links</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Alterna entre as fotos sem numeração e as numeradas
+        const chave = document.getElementById('numeracao');
+        const galeria = document.getElementById('galeria');
+
+        chave.addEventListener('change', () => {
+            galeria.classList.toggle('numbered', chave.checked);
+            galeria.querySelectorAll('img[data-numbered]').forEach((img) => {
+                const src = chave.checked ? img.dataset.numbered : img.dataset.plain;
+                img.src = src;
+                img.closest('a').href = src;
+            });
+        });
+
+        // Copia a referência ABNT
+        const botao = document.getElementById('copiar');
+        botao.addEventListener('click', async () => {
+            const texto = document.getElementById('citacao').innerText;
+            try {
+                await navigator.clipboard.writeText(texto);
+                botao.textContent = 'Referência copiada!';
+            } catch (erro) {
+                botao.textContent = 'Selecione o texto e copie';
+            }
+            setTimeout(() => { botao.textContent = 'Copiar referência'; }, 2500);
+        });
+    </script>
+</body>
+</html>
